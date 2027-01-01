@@ -1,0 +1,46 @@
+# ── Go ────────────────────────────────────────────────────────────────────────
+bin/
+*.exe
+*.test
+*.out
+coverage.txt
+coverage.html
+
+# ── Node / pnpm ───────────────────────────────────────────────────────────────
+node_modules/
+frontend/*/dist/
+frontend/*/node_modules/
+
+# pnpm store (if local)
+.pnpm-store/
+
+# ── Environment ───────────────────────────────────────────────────────────────
+.env
+.env.*
+!.env.example
+
+# ── OS ────────────────────────────────────────────────────────────────────────
+.DS_Store
+Thumbs.db
+
+# ── Editor ────────────────────────────────────────────────────────────────────
+.vscode/*
+!.vscode/extensions.json
+.idea/
+*.suo
+*.ntvs*
+*.njsproj
+*.sln
+*.sw?
+
+# ── TLS certs (generated, never commit private keys) ──────────────────────────
+certs/
+
+# ── Logs ──────────────────────────────────────────────────────────────────────
+*.log
+logs/
+
+# ── Binaries & local agent configs ───────────────────────────────────────────
+/api
+/agent
+.claude/

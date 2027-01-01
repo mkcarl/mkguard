@@ -1,0 +1,518 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>MKGuard — My Devices</title>
+<link rel="preconnect" href="https://fonts.googleapis.com" />
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+<link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@300;400;500;600&family=Syne:wght@600;700;800&family=JetBrains+Mono:wght@400;500;600&display=swap" rel="stylesheet" />
+<style>
+  *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+  :root {
+    --bg:#0B0E14; --bg2:#0F1219; --surface:#131720; --surface2:#181D27; --surface3:#1c2130;
+    --border:rgba(255,255,255,0.06); --border2:rgba(168,209,183,0.18);
+    --green:#A8D1B7; --green-dim:rgba(168,209,183,0.10); --green-glow:rgba(168,209,183,0.06);
+    --text:#E4E7EB; --muted:#6B7585; --muted2:#9AA3B0;
+    --red:#E07070; --red-dim:rgba(224,112,112,0.10); --amber:#D4A96A; --blue:#7BA7C4;
+    --font-head:'Syne',sans-serif; --font-body:'DM Sans',sans-serif; --font-mono:'JetBrains Mono',monospace;
+  }
+  body { background:var(--bg); color:var(--text); font-family:var(--font-body); font-size:14px; line-height:1.6; min-height:100vh; overflow-x:hidden; }
+  body::before { content:''; position:fixed; inset:0; background-image:url("data:image/svg+xml,%3Csvg viewBox='0 0 256 256' xmlns='http://www.w3.org/2000/svg'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.9' numOctaves='4' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)' opacity='0.03'/%3E%3C/svg%3E"); pointer-events:none; z-index:0; opacity:0.35; }
+  .shell { display:grid; grid-template-columns:220px 1fr; min-height:100vh; position:relative; z-index:1; }
+  .sidebar { background:var(--surface); border-right:1px solid var(--border); display:flex; flex-direction:column; position:sticky; top:0; height:100vh; }
+  .logo-wrap { padding:24px 20px 20px; border-bottom:1px solid var(--border); display:flex; align-items:center; gap:10px; }
+  .logo-icon { width:32px; height:32px; background:var(--green-dim); border:1px solid var(--border2); border-radius:8px; display:flex; align-items:center; justify-content:center; }
+  .logo-icon svg { width:16px; height:16px; }
+  .logo-text { font-family:var(--font-head); font-size:17px; font-weight:800; letter-spacing:-0.02em; }
+  .logo-text span { color:var(--green); }
+  .nav { padding:16px 10px; flex:1; overflow-y:auto; }
+  .nav-label { font-size:10px; font-weight:600; letter-spacing:0.1em; text-transform:uppercase; color:var(--muted); padding:0 10px; margin-bottom:6px; margin-top:16px; }
+  .nav-item { display:flex; align-items:center; gap:10px; padding:8px 10px; border-radius:8px; color:var(--muted2); cursor:pointer; transition:all 150ms ease; font-size:13.5px; position:relative; }
+  .nav-item:hover { background:var(--surface2); color:var(--text); }
+  .nav-item.active { background:var(--green-dim); color:var(--green); font-weight:500; }
+  .nav-item.active::before { content:''; position:absolute; left:0; top:50%; transform:translateY(-50%); width:3px; height:60%; background:var(--green); border-radius:0 2px 2px 0; }
+  .nav-item svg { width:15px; height:15px; flex-shrink:0; opacity:0.8; }
+  .nav-item.active svg { opacity:1; }
+  .nav-badge { margin-left:auto; background:var(--green-dim); color:var(--green); font-family:var(--font-mono); font-size:10px; padding:1px 6px; border-radius:20px; border:1px solid var(--border2); }
+  .sidebar-footer { padding:16px 10px; border-top:1px solid var(--border); }
+  .user-chip { display:flex; align-items:center; gap:10px; padding:8px 10px; border-radius:8px; cursor:pointer; transition:background 150ms ease; }
+  .user-chip:hover { background:var(--surface2); }
+  .avatar { width:30px; height:30px; border-radius:50%; background:linear-gradient(135deg,#2a3e32,#1a2e22); border:1px solid var(--border2); display:flex; align-items:center; justify-content:center; font-size:11px; font-weight:600; color:var(--green); font-family:var(--font-mono); }
+  .user-info { flex:1; min-width:0; }
+  .user-name { font-size:12.5px; font-weight:500; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
+  .user-role { font-size:10.5px; color:var(--muted); }
+  .topbar { background:var(--bg2); border-bottom:1px solid var(--border); padding:0 28px; height:56px; display:flex; align-items:center; justify-content:space-between; position:sticky; top:0; z-index:10; }
+  .page-title { font-family:var(--font-head); font-size:16px; font-weight:700; letter-spacing:-0.01em; }
+  .topbar-right { display:flex; align-items:center; gap:10px; }
+  .icon-btn { width:34px; height:34px; border-radius:8px; background:var(--surface); border:1px solid var(--border); display:flex; align-items:center; justify-content:center; cursor:pointer; transition:all 150ms ease; color:var(--muted2); }
+  .icon-btn:hover { background:var(--surface2); color:var(--text); border-color:rgba(255,255,255,0.1); }
+  .icon-btn svg { width:15px; height:15px; }
+  .main { padding:28px; overflow-y:auto; display:flex; flex-direction:column; gap:22px; }
+  .btn { display:inline-flex; align-items:center; gap:7px; padding:9px 16px; border-radius:9px; font-size:12.5px; font-weight:500; cursor:pointer; transition:all 150ms ease; border:none; font-family:var(--font-body); }
+  .btn svg { width:13px; height:13px; flex-shrink:0; }
+  .btn-primary { background:var(--green); color:#0B0E14; }
+  .btn-primary:hover { background:#bde0ca; transform:translateY(-1px); box-shadow:0 4px 16px rgba(168,209,183,0.22); }
+  .btn-ghost { background:transparent; border:1px solid var(--border); color:var(--muted2); }
+  .btn-ghost:hover { background:var(--surface2); color:var(--text); border-color:rgba(255,255,255,0.1); }
+  .btn-danger { background:var(--red-dim); border:1px solid rgba(224,112,112,0.2); color:var(--red); }
+  .btn-danger:hover { background:rgba(224,112,112,0.18); }
+  .summary-strip { display:grid; grid-template-columns:repeat(4,1fr); gap:12px; animation:fadeUp 200ms ease both; }
+  .stat-card { background:var(--surface); border:1px solid var(--border); border-radius:12px; padding:16px 18px; transition:border-color 150ms ease; }
+  .stat-card:hover { border-color:rgba(255,255,255,0.1); }
+  .stat-label { font-size:10px; font-weight:600; letter-spacing:0.1em; text-transform:uppercase; color:var(--muted); margin-bottom:6px; }
+  .stat-val { font-family:var(--font-mono); font-size:22px; font-weight:600; }
+  .stat-val.green { color:var(--green); }
+  .stat-sub { font-size:11px; color:var(--muted); margin-top:2px; font-family:var(--font-mono); }
+  .section-head { display:flex; align-items:flex-end; justify-content:space-between; margin-bottom:12px; }
+  .section-title { font-family:var(--font-head); font-size:15px; font-weight:700; letter-spacing:-0.01em; }
+  .section-sub { font-size:12px; color:var(--muted); margin-top:1px; }
+
+  /* SERVERS */
+  .servers-grid { display:grid; grid-template-columns:repeat(auto-fill,minmax(190px,1fr)); gap:10px; animation:fadeUp 240ms ease both; }
+  .server-card { background:var(--surface); border:1px solid var(--border); border-radius:14px; padding:16px; cursor:pointer; transition:all 150ms ease; position:relative; overflow:hidden; }
+  .server-card:hover { border-color:rgba(255,255,255,0.1); transform:translateY(-1px); }
+  .server-card.selected { border-color:var(--border2); background:linear-gradient(135deg,#131e18 0%,var(--surface) 100%); }
+  .server-card.selected::before { content:''; position:absolute; top:0; left:0; right:0; height:2px; background:linear-gradient(90deg,transparent,var(--green),transparent); }
+  .server-card.degraded { border-color:rgba(212,169,106,0.25); }
+  .server-card.down { border-color:rgba(224,112,112,0.18); cursor:default; }
+  .server-card.down:hover { transform:none; }
+  .server-top { display:flex; align-items:center; justify-content:space-between; margin-bottom:10px; }
+  .server-flag { font-size:26px; line-height:1; }
+  .sdot { width:7px; height:7px; border-radius:50%; flex-shrink:0; }
+  .sdot.ok { background:var(--green); box-shadow:0 0 6px var(--green); animation:pulse 2s infinite; }
+  .sdot.degraded { background:var(--amber); box-shadow:0 0 6px var(--amber); animation:pulse 2s infinite; }
+  .sdot.offline { background:var(--red); }
+  .server-name { font-size:13px; font-weight:600; margin-bottom:2px; }
+  .server-location { font-size:11px; color:var(--muted); margin-bottom:10px; }
+  .server-meta { display:flex; flex-direction:column; gap:4px; }
+  .smr { display:flex; justify-content:space-between; align-items:center; }
+  .smk { font-size:10px; color:var(--muted); text-transform:uppercase; letter-spacing:0.06em; }
+  .smv { font-family:var(--font-mono); font-size:10.5px; color:var(--muted2); }
+  .smv.green { color:var(--green); } .smv.amber { color:var(--amber); } .smv.red { color:var(--red); }
+  .server-badge { display:none; position:absolute; bottom:10px; right:10px; background:var(--green-dim); border:1px solid var(--border2); border-radius:6px; padding:2px 8px; font-family:var(--font-mono); font-size:9px; color:var(--green); text-transform:uppercase; letter-spacing:0.08em; }
+  .server-card.selected .server-badge { display:block; }
+
+  /* DEVICES */
+  .devices-grid { display:grid; grid-template-columns:repeat(auto-fill,minmax(320px,1fr)); gap:14px; animation:fadeUp 280ms ease both; }
+  .device-card { background:var(--surface); border:1px solid var(--border); border-radius:16px; overflow:hidden; transition:border-color 150ms ease, box-shadow 150ms ease; position:relative; }
+  .device-card:hover { border-color:rgba(255,255,255,0.10); box-shadow:0 4px 24px rgba(0,0,0,0.3); }
+  .device-card.online { border-top:2px solid rgba(168,209,183,0.4); }
+  .device-card.offline { border-top:2px solid rgba(255,255,255,0.06); }
+  .device-card.online::before { content:''; position:absolute; top:0; left:0; right:0; height:60px; background:radial-gradient(ellipse at 50% -10%,rgba(168,209,183,0.06) 0%,transparent 70%); pointer-events:none; }
+  .dct { padding:16px 16px 12px; display:flex; align-items:flex-start; justify-content:space-between; gap:10px; }
+  .device-icon-wrap { width:38px; height:38px; border-radius:10px; flex-shrink:0; display:flex; align-items:center; justify-content:center; background:var(--surface2); border:1px solid var(--border); }
+  .device-card.online .device-icon-wrap { background:var(--green-dim); border-color:var(--border2); }
+  .device-icon-wrap svg { width:17px; height:17px; color:var(--muted2); }
+  .device-card.online .device-icon-wrap svg { color:var(--green); }
+  .device-meta { flex:1; min-width:0; }
+  .device-name { font-size:13.5px; font-weight:600; margin-bottom:2px; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
+  .device-type { font-size:11px; color:var(--muted); }
+  .status-pill { display:inline-flex; align-items:center; gap:5px; padding:4px 10px; border-radius:20px; font-size:11px; font-family:var(--font-mono); white-space:nowrap; flex-shrink:0; }
+  .status-pill.online { background:var(--green-dim); border:1px solid var(--border2); color:var(--green); }
+  .status-pill.offline { background:rgba(255,255,255,0.04); border:1px solid var(--border); color:var(--muted); }
+  .status-pill .dot { width:6px; height:6px; border-radius:50%; }
+  .status-pill.online .dot { background:var(--green); box-shadow:0 0 5px var(--green); animation:pulse 2s infinite; }
+  .status-pill.offline .dot { background:var(--muted); }
+  .dcb { padding:0 16px 12px; display:grid; grid-template-columns:1fr 1fr; gap:8px; }
+  .info-key { font-size:10px; color:var(--muted); text-transform:uppercase; letter-spacing:0.08em; margin-bottom:2px; }
+  .info-val { font-family:var(--font-mono); font-size:12px; color:var(--text); }
+  .info-val.green { color:var(--green); } .info-val.muted { color:var(--muted2); }
+  .device-server-tag { grid-column:span 2; display:flex; align-items:center; gap:8px; background:var(--surface2); border:1px solid var(--border); border-radius:8px; padding:8px 10px; cursor:pointer; transition:border-color 150ms ease; }
+  .device-server-tag:hover { border-color:rgba(168,209,183,0.25); }
+  .dst-flag { font-size:17px; line-height:1; flex-shrink:0; }
+  .dst-info { flex:1; min-width:0; }
+  .dst-name { font-size:11.5px; font-weight:500; }
+  .dst-loc { font-size:10px; color:var(--muted); font-family:var(--font-mono); white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
+  .dst-ping { font-family:var(--font-mono); font-size:10px; display:flex; align-items:center; gap:4px; white-space:nowrap; flex-shrink:0; }
+  .dst-ping .pdot { width:5px; height:5px; border-radius:50%; animation:pulse 2s infinite; }
+  .dst-ping.ok { color:var(--green); } .dst-ping.ok .pdot { background:var(--green); box-shadow:0 0 4px var(--green); }
+  .dst-ping.amber { color:var(--amber); } .dst-ping.amber .pdot { background:var(--amber); }
+  .change-btn { font-size:10px; color:var(--muted); background:none; border:none; cursor:pointer; font-family:var(--font-body); padding:0; transition:color 150ms ease; white-space:nowrap; flex-shrink:0; }
+  .change-btn:hover { color:var(--green); }
+  .dcf { padding:10px 16px; background:var(--surface2); border-top:1px solid var(--border); display:flex; align-items:center; gap:6px; flex-wrap:wrap; }
+  .mini-btn { display:inline-flex; align-items:center; gap:5px; padding:6px 11px; border-radius:7px; font-size:11.5px; font-weight:500; cursor:pointer; transition:all 150ms ease; border:none; font-family:var(--font-body); }
+  .mini-btn svg { width:12px; height:12px; }
+  .mini-btn-ghost { background:transparent; border:1px solid var(--border); color:var(--muted2); }
+  .mini-btn-ghost:hover { background:var(--surface3); color:var(--text); border-color:rgba(255,255,255,0.1); }
+  .mini-btn-danger { background:transparent; border:1px solid transparent; color:var(--muted); margin-left:auto; }
+  .mini-btn-danger:hover { color:var(--red); }
+  .add-card { background:transparent; border:1.5px dashed rgba(168,209,183,0.15); border-radius:16px; min-height:200px; display:flex; flex-direction:column; align-items:center; justify-content:center; gap:10px; cursor:pointer; transition:all 150ms ease; color:var(--muted); padding:28px; }
+  .add-card:hover { border-color:var(--green); color:var(--green); background:var(--green-glow); }
+  .add-card-icon { width:44px; height:44px; border-radius:12px; background:rgba(255,255,255,0.04); border:1px dashed rgba(255,255,255,0.1); display:flex; align-items:center; justify-content:center; transition:all 150ms ease; }
+  .add-card:hover .add-card-icon { background:var(--green-dim); border-color:var(--border2); }
+  .add-card-icon svg { width:20px; height:20px; }
+  .add-card-label { font-size:13px; font-weight:500; }
+  .add-card-sub { font-size:11px; text-align:center; line-height:1.5; opacity:0.7; }
+
+  /* BOTTOM */
+  .bottom-grid { display:grid; grid-template-columns:1fr 1fr; gap:14px; animation:fadeUp 360ms ease both; }
+  .card { background:var(--surface); border:1px solid var(--border); border-radius:14px; padding:20px; transition:border-color 150ms ease; }
+  .card:hover { border-color:rgba(255,255,255,0.1); }
+  .card-label { font-size:10px; font-weight:600; letter-spacing:0.1em; text-transform:uppercase; color:var(--muted); margin-bottom:14px; }
+  .session-table { width:100%; border-collapse:collapse; }
+  .session-table th { text-align:left; font-size:10px; font-weight:600; letter-spacing:0.08em; text-transform:uppercase; color:var(--muted); padding-bottom:8px; border-bottom:1px solid var(--border); }
+  .session-table th:last-child { text-align:right; }
+  .session-table td { padding:9px 0; border-bottom:1px solid var(--border); font-size:12px; vertical-align:middle; }
+  .session-table tr:last-child td { border-bottom:none; }
+  .session-table td:last-child { text-align:right; font-family:var(--font-mono); font-size:11px; color:var(--muted2); }
+  .device-tag { display:inline-flex; align-items:center; gap:5px; background:var(--surface2); border:1px solid var(--border); border-radius:6px; padding:2px 8px; font-family:var(--font-mono); font-size:10.5px; color:var(--muted2); }
+  .flag-server { display:inline-flex; align-items:center; gap:5px; font-size:11px; color:var(--muted2); }
+  .session-dur { font-family:var(--font-mono); font-size:11px; color:var(--muted2); }
+  .session-time { font-family:var(--font-mono); font-size:11px; color:var(--muted); }
+  .pipeline-row { display:flex; align-items:center; overflow-x:auto; padding-bottom:2px; }
+  .pl-stage { flex:1; min-width:75px; text-align:center; position:relative; }
+  .pl-stage::after { content:'→'; position:absolute; right:-8px; top:50%; transform:translateY(-50%); color:var(--muted); font-size:12px; z-index:1; }
+  .pl-stage:last-child::after { display:none; }
+  .pl-box { background:var(--surface2); border:1px solid var(--border); border-radius:10px; padding:10px 8px; margin:0 6px; }
+  .pl-box.active { border-color:var(--border2); }
+  .pl-icon { font-size:15px; display:block; margin-bottom:5px; }
+  .pl-name { font-size:10.5px; font-weight:600; }
+  .pl-tech { font-family:var(--font-mono); font-size:9px; color:var(--muted); margin-top:2px; }
+  .pl-metric { margin-top:7px; padding-top:6px; border-top:1px solid var(--border); font-family:var(--font-mono); font-size:9.5px; color:var(--green); display:flex; align-items:center; justify-content:center; gap:3px; }
+  .pl-dot { width:4px; height:4px; border-radius:50%; background:var(--green); animation:pulse 1.5s infinite; }
+
+  /* MODALS */
+  .modal-overlay { position:fixed; inset:0; background:rgba(0,0,0,0.65); display:flex; align-items:center; justify-content:center; z-index:100; opacity:0; pointer-events:none; backdrop-filter:blur(4px); transition:opacity 150ms ease; }
+  .modal-overlay.open { opacity:1; pointer-events:all; }
+  .modal-base { background:var(--surface); border:1px solid rgba(255,255,255,0.1); border-radius:18px; padding:28px; width:100%; margin:20px; transform:translateY(8px); transition:transform 150ms ease; box-shadow:0 24px 80px rgba(0,0,0,0.6); }
+  .modal-overlay.open .modal-base { transform:translateY(0); }
+  .modal-icon { width:46px; height:46px; border-radius:12px; margin-bottom:16px; background:var(--red-dim); border:1px solid rgba(224,112,112,0.2); display:flex; align-items:center; justify-content:center; }
+  .modal-icon svg { width:20px; height:20px; color:var(--red); }
+  .modal-title { font-family:var(--font-head); font-size:17px; font-weight:700; margin-bottom:8px; }
+  .modal-body { font-size:13px; color:var(--muted2); line-height:1.7; }
+  .modal-note { font-family:var(--font-mono); font-size:11px; color:var(--muted); background:var(--surface2); border:1px solid var(--border); border-radius:8px; padding:10px 12px; margin:14px 0; line-height:1.7; }
+  .modal-note span { color:var(--green); }
+  .modal-actions { display:flex; gap:8px; justify-content:flex-end; margin-top:20px; }
+  .form-label { font-size:11px; font-weight:600; letter-spacing:0.06em; text-transform:uppercase; color:var(--muted); margin-bottom:6px; display:block; }
+  .form-input { width:100%; background:var(--surface2); border:1px solid var(--border); border-radius:9px; padding:10px 14px; color:var(--text); font-family:var(--font-body); font-size:13.5px; transition:border-color 150ms ease; outline:none; }
+  .form-input:focus { border-color:rgba(168,209,183,0.35); }
+  .device-type-grid { display:grid; grid-template-columns:repeat(3,1fr); gap:8px; }
+  .type-option { background:var(--surface2); border:1px solid var(--border); border-radius:10px; padding:12px 8px; text-align:center; cursor:pointer; transition:all 150ms ease; }
+  .type-option:hover { border-color:rgba(255,255,255,0.1); }
+  .type-option.selected { background:var(--green-dim); border-color:var(--border2); }
+  .type-option-icon { font-size:18px; display:block; margin-bottom:5px; }
+  .type-option-label { font-size:11px; color:var(--muted2); }
+  .type-option.selected .type-option-label { color:var(--green); }
+  .server-picker { display:flex; flex-direction:column; gap:6px; }
+  .server-option { display:flex; align-items:center; gap:10px; background:var(--surface2); border:1px solid var(--border); border-radius:10px; padding:10px 14px; cursor:pointer; transition:all 150ms ease; }
+  .server-option:hover { border-color:rgba(255,255,255,0.1); }
+  .server-option.selected { background:var(--green-dim); border-color:var(--border2); }
+  .server-option.disabled { opacity:0.4; cursor:not-allowed; pointer-events:none; }
+  .so-flag { font-size:20px; flex-shrink:0; }
+  .so-info { flex:1; min-width:0; }
+  .so-name { font-size:13px; font-weight:500; }
+  .so-loc { font-family:var(--font-mono); font-size:10px; color:var(--muted); white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
+  .so-ping { font-family:var(--font-mono); font-size:10.5px; margin-left:auto; white-space:nowrap; flex-shrink:0; }
+  .so-ping.ok { color:var(--green); } .so-ping.amber { color:var(--amber); }
+  .so-sdot { width:7px; height:7px; border-radius:50%; flex-shrink:0; }
+  .so-sdot.ok { background:var(--green); box-shadow:0 0 5px var(--green); }
+  .so-sdot.offline { background:var(--red); }
+  .so-check { width:16px; height:16px; border-radius:50%; flex-shrink:0; border:1.5px solid var(--border); display:flex; align-items:center; justify-content:center; transition:all 150ms ease; }
+  .server-option.selected .so-check { background:var(--green); border-color:var(--green); }
+  .server-option.selected .so-check::after { content:''; display:block; width:5px; height:5px; border-radius:50%; background:#0B0E14; }
+  .cfg-preview { background:#080B10; border:1px solid var(--border); border-radius:9px; padding:12px 14px; font-family:var(--font-mono); font-size:10.5px; line-height:1.8; color:var(--muted2); margin-top:14px; }
+  .cfg-k { color:var(--green); } .cfg-v { color:var(--text); } .cfg-s { color:var(--amber); font-weight:600; }
+  .warn-box { background:rgba(212,169,106,0.08); border:1px solid rgba(212,169,106,0.2); border-radius:9px; padding:10px 14px; font-size:12px; color:var(--amber); line-height:1.6; }
+
+  @keyframes pulse { 0%{box-shadow:0 0 0 0 rgba(168,209,183,0.5)} 70%{box-shadow:0 0 0 5px rgba(168,209,183,0)} 100%{box-shadow:0 0 0 0 rgba(168,209,183,0)} }
+  @keyframes fadeUp { from{opacity:0;transform:translateY(10px)} to{opacity:1;transform:translateY(0)} }
+  ::-webkit-scrollbar{width:4px;height:4px} ::-webkit-scrollbar-track{background:transparent} ::-webkit-scrollbar-thumb{background:var(--border);border-radius:4px}
+  @media(max-width:860px){.shell{grid-template-columns:1fr}.sidebar{display:none}.summary-strip{grid-template-columns:repeat(2,1fr)}.servers-grid{grid-template-columns:repeat(2,1fr)}.bottom-grid{grid-template-columns:1fr}}
+</style>
+</head>
+<body>
+
+<!-- REVOKE MODAL -->
+<div class="modal-overlay" id="revokeModal">
+  <div class="modal-base" style="max-width:440px">
+    <div class="modal-icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="10"/><line x1="4.93" y1="4.93" x2="19.07" y2="19.07"/></svg></div>
+    <div class="modal-title">Remove device access?</div>
+    <div class="modal-body"><strong id="revokeDeviceName" style="color:var(--text)">arch-workstation</strong> will immediately lose access to the VPN. Any active traffic will stop.</div>
+    <div class="modal-note"><span>Note:</span> This removes the peer from the WireGuard server. Your device app may still show "connected" briefly — open it and disconnect manually to complete the process.</div>
+    <div class="modal-actions">
+      <button class="btn btn-ghost" onclick="closeModal('revokeModal')">Cancel</button>
+      <button class="btn btn-danger" onclick="closeModal('revokeModal')"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="10"/><line x1="4.93" y1="4.93" x2="19.07" y2="19.07"/></svg>Remove Access</button>
+    </div>
+  </div>
+</div>
+
+<!-- CHANGE SERVER MODAL -->
+<div class="modal-overlay" id="changeServerModal">
+  <div class="modal-base" style="max-width:440px">
+    <div class="modal-title" style="margin-bottom:4px">Change server</div>
+    <div style="font-size:12.5px;color:var(--muted2);margin-bottom:20px">Changing server regenerates this device's config with the new endpoint. You'll need to re-import it.</div>
+    <div class="form-label" style="margin-bottom:8px">Select server</div>
+    <div class="server-picker" id="changeServerPicker" style="margin-bottom:14px">
+      <div class="server-option selected" onclick="pickServer(this,'changeServerPicker')"><span class="so-flag">🇸🇬</span><div class="so-info"><div class="so-name">SG-VUL-01</div><div class="so-loc">Singapore · Vultr</div></div><span class="so-ping ok">8ms</span><div class="so-sdot ok"></div><div class="so-check"></div></div>
+      <div class="server-option" onclick="pickServer(this,'changeServerPicker')"><span class="so-flag">🇯🇵</span><div class="so-info"><div class="so-name">JP-VUL-01</div><div class="so-loc">Tokyo · Vultr</div></div><span class="so-ping ok">18ms</span><div class="so-sdot ok"></div><div class="so-check"></div></div>
+      <div class="server-option" onclick="pickServer(this,'changeServerPicker')"><span class="so-flag">🇩🇪</span><div class="so-info"><div class="so-name">DE-VUL-01</div><div class="so-loc">Frankfurt · Vultr</div></div><span class="so-ping amber">142ms</span><div class="so-sdot ok"></div><div class="so-check"></div></div>
+      <div class="server-option disabled"><span class="so-flag">🇺🇸</span><div class="so-info"><div class="so-name">US-VUL-01</div><div class="so-loc">New York · Vultr</div></div><span class="so-ping" style="color:var(--red)">offline</span><div class="so-sdot offline"></div><div class="so-check"></div></div>
+    </div>
+    <div class="warn-box">⚠ You'll need to download and re-import the new .conf or scan the new QR code after saving.</div>
+    <div class="modal-actions">
+      <button class="btn btn-ghost" onclick="closeModal('changeServerModal')">Cancel</button>
+      <button class="btn btn-primary" onclick="closeModal('changeServerModal')"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><polyline points="20 6 9 17 4 12"/></svg>Save &amp; Regenerate Config</button>
+    </div>
+  </div>
+</div>
+
+<!-- ADD DEVICE MODAL -->
+<div class="modal-overlay" id="addModal">
+  <div class="modal-base" style="max-width:500px;max-height:90vh;overflow-y:auto">
+    <div class="modal-title" style="margin-bottom:4px">Add a new device</div>
+    <div style="font-size:12.5px;color:var(--muted2);margin-bottom:20px">A unique WireGuard keypair and config will be generated for this device.</div>
+    <div style="margin-bottom:14px"><label class="form-label">Device name</label><input class="form-input" type="text" placeholder="e.g. macbook-pro, pixel-9" /></div>
+    <label class="form-label" style="margin-bottom:8px">Device type</label>
+    <div class="device-type-grid" style="margin-bottom:16px">
+      <div class="type-option selected"><span class="type-option-icon">💻</span><div class="type-option-label">Desktop / Laptop</div></div>
+      <div class="type-option"><span class="type-option-icon">📱</span><div class="type-option-label">Mobile</div></div>
+      <div class="type-option"><span class="type-option-icon">🖥️</span><div class="type-option-label">Server / VPS</div></div>
+    </div>
+    <label class="form-label" style="margin-bottom:8px">Server</label>
+    <div class="server-picker" id="addServerPicker" style="margin-bottom:0">
+      <div class="server-option selected" onclick="pickServer(this,'addServerPicker')"><span class="so-flag">🇸🇬</span><div class="so-info"><div class="so-name">SG-VUL-01</div><div class="so-loc">Singapore · 45.77.xx.xx:51820</div></div><span class="so-ping ok">8ms</span><div class="so-sdot ok"></div><div class="so-check"></div></div>
+      <div class="server-option" onclick="pickServer(this,'addServerPicker')"><span class="so-flag">🇯🇵</span><div class="so-info"><div class="so-name">JP-VUL-01</div><div class="so-loc">Tokyo · 139.180.xx.xx:51820</div></div><span class="so-ping ok">18ms</span><div class="so-sdot ok"></div><div class="so-check"></div></div>
+      <div class="server-option" onclick="pickServer(this,'addServerPicker')"><span class="so-flag">🇩🇪</span><div class="so-info"><div class="so-name">DE-VUL-01</div><div class="so-loc">Frankfurt · 95.179.xx.xx:51820</div></div><span class="so-ping amber">142ms</span><div class="so-sdot ok"></div><div class="so-check"></div></div>
+      <div class="server-option disabled"><span class="so-flag">🇺🇸</span><div class="so-info"><div class="so-name">US-VUL-01</div><div class="so-loc">New York · offline</div></div><span class="so-ping" style="color:var(--red)">offline</span><div class="so-sdot offline"></div><div class="so-check"></div></div>
+    </div>
+    <div class="cfg-preview">
+<span class="cfg-s">[Interface]</span>
+<span class="cfg-k">PrivateKey</span> = <span style="color:var(--muted)">← generated on save</span>
+<span class="cfg-k">Address</span>   = <span class="cfg-v">10.8.0.— /24</span>
+<span class="cfg-k">DNS</span>       = <span class="cfg-v">1.1.1.1</span>
+
+<span class="cfg-s">[Peer]</span>  <span style="color:var(--muted)"># SG-VUL-01 · Singapore 🇸🇬</span>
+<span class="cfg-k">Endpoint</span>   = <span class="cfg-v">45.77.xx.xx:51820</span>
+<span class="cfg-k">AllowedIPs</span> = <span class="cfg-v">0.0.0.0/0</span></div>
+    <div class="modal-actions" style="margin-top:18px">
+      <button class="btn btn-ghost" onclick="closeModal('addModal')">Cancel</button>
+      <button class="btn btn-primary"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><polyline points="20 6 9 17 4 12"/></svg>Generate &amp; Download</button>
+    </div>
+  </div>
+</div>
+
+<!-- SHELL -->
+<div class="shell">
+  <aside class="sidebar">
+    <div class="logo-wrap"><div class="logo-icon"><svg viewBox="0 0 24 24" fill="none" stroke="#A8D1B7" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/></svg></div><span class="logo-text">MK<span>Guard</span></span></div>
+    <nav class="nav">
+      <div class="nav-label">Overview</div>
+      <div class="nav-item"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="3" width="7" height="7" rx="1"/><rect x="14" y="3" width="7" height="7" rx="1"/><rect x="3" y="14" width="7" height="7" rx="1"/><rect x="14" y="14" width="7" height="7" rx="1"/></svg>Dashboard</div>
+      <div class="nav-label">Devices</div>
+      <div class="nav-item active"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="2" y="3" width="20" height="14" rx="2"/><line x1="8" y1="21" x2="16" y2="21"/><line x1="12" y1="17" x2="12" y2="21"/></svg>My Devices<span class="nav-badge">3</span></div>
+      <div class="nav-item"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14 2 14 8 20 8"/></svg>Configurations</div>
+      <div class="nav-label">Analytics</div>
+      <div class="nav-item"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="22 12 18 12 15 21 9 3 6 12 2 12"/></svg>Live Metrics</div>
+      <div class="nav-item"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><line x1="18" y1="20" x2="18" y2="10"/><line x1="12" y1="20" x2="12" y2="4"/><line x1="6" y1="20" x2="6" y2="14"/></svg>Pipeline View</div>
+      <div class="nav-item"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="11" width="18" height="11" rx="2"/><path d="M7 11V7a5 5 0 0 1 10 0v4"/></svg>Session Logs</div>
+      <div class="nav-label">Account</div>
+      <div class="nav-item"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="8" r="4"/><path d="M4 20c0-4 3.6-7 8-7s8 3 8 7"/></svg>Profile</div>
+      <div class="nav-item"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="3"/><path d="M19.07 4.93l-1.41 1.41M4.93 4.93l1.41 1.41M12 2v2m0 18v-2m7.07-2.93l-1.41-1.41M4.93 19.07l1.41-1.41M2 12h2m18 0h-2"/></svg>Settings</div>
+    </nav>
+    <div class="sidebar-footer"><div class="user-chip"><div class="avatar">MK</div><div class="user-info"><div class="user-name">marcus@dev.io</div><div class="user-role">Pro · 4 servers</div></div><svg viewBox="0 0 24 24" fill="none" stroke="#6B7585" stroke-width="2" width="13" height="13"><path d="M9 18l6-6-6-6"/></svg></div></div>
+  </aside>
+
+  <div style="display:flex;flex-direction:column;min-height:100vh;">
+    <header class="topbar">
+      <span class="page-title">My Devices</span>
+      <div class="topbar-right">
+        <div class="icon-btn"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M18 8A6 6 0 0 0 6 8c0 7-3 9-3 9h18s-3-2-3-9"/><path d="M13.73 21a2 2 0 0 1-3.46 0"/></svg></div>
+        <button class="btn btn-primary" onclick="openModal('addModal')"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><line x1="12" y1="5" x2="12" y2="19"/><line x1="5" y1="12" x2="19" y2="12"/></svg>Add Device</button>
+      </div>
+    </header>
+
+    <main class="main">
+
+      <!-- SUMMARY -->
+      <div class="summary-strip">
+        <div class="stat-card"><div class="stat-label">Total Devices</div><div class="stat-val">3 <span style="font-size:13px;color:var(--muted)">/ 5</span></div><div class="stat-sub">2 slots remaining</div></div>
+        <div class="stat-card"><div class="stat-label">Online Now</div><div class="stat-val green">2</div><div class="stat-sub">arch · vps-dev-sg</div></div>
+        <div class="stat-card"><div class="stat-label">This Month</div><div class="stat-val">2.87 <span style="font-size:13px;color:var(--muted)">GB</span></div><div class="stat-sub">of 50 GB quota</div></div>
+        <div class="stat-card"><div class="stat-label">Servers</div><div class="stat-val">3 <span style="font-size:13px;color:var(--muted)">/ 4</span></div><div class="stat-sub" style="display:flex;align-items:center;gap:5px"><span style="width:5px;height:5px;border-radius:50%;background:var(--red);display:inline-block"></span>US-VUL-01 offline</div></div>
+      </div>
+
+      <!-- SERVERS -->
+      <div>
+        <div class="section-head"><div><div class="section-title">Available Servers</div><div class="section-sub">Click to filter devices by server.</div></div></div>
+        <div class="servers-grid">
+          <div class="server-card selected" onclick="filterByServer(this,'all')">
+            <div class="server-top"><span class="server-flag">🌐</span><div class="sdot ok"></div></div>
+            <div class="server-name">All Servers</div><div class="server-location">Showing all devices</div>
+            <div class="server-meta"><div class="smr"><span class="smk">Devices</span><span class="smv green">3</span></div><div class="smr"><span class="smk">Online</span><span class="smv green">2</span></div></div>
+            <div class="server-badge">active filter</div>
+          </div>
+          <div class="server-card" onclick="filterByServer(this,'sg')">
+            <div class="server-top"><span class="server-flag">🇸🇬</span><div class="sdot ok"></div></div>
+            <div class="server-name">SG-VUL-01</div><div class="server-location">Singapore · Vultr</div>
+            <div class="server-meta"><div class="smr"><span class="smk">Endpoint</span><span class="smv" style="font-size:9.5px">45.77.xx.xx:51820</span></div><div class="smr"><span class="smk">Peers</span><span class="smv green">2</span></div><div class="smr"><span class="smk">Latency</span><span class="smv green">8ms</span></div></div>
+            <div class="server-badge">active filter</div>
+          </div>
+          <div class="server-card" onclick="filterByServer(this,'jp')">
+            <div class="server-top"><span class="server-flag">🇯🇵</span><div class="sdot ok"></div></div>
+            <div class="server-name">JP-VUL-01</div><div class="server-location">Tokyo · Vultr</div>
+            <div class="server-meta"><div class="smr"><span class="smk">Endpoint</span><span class="smv" style="font-size:9.5px">139.180.xx.xx:51820</span></div><div class="smr"><span class="smk">Peers</span><span class="smv green">1</span></div><div class="smr"><span class="smk">Latency</span><span class="smv green">18ms</span></div></div>
+            <div class="server-badge">active filter</div>
+          </div>
+          <div class="server-card degraded" onclick="filterByServer(this,'de')">
+            <div class="server-top"><span class="server-flag">🇩🇪</span><div class="sdot degraded"></div></div>
+            <div class="server-name">DE-VUL-01</div><div class="server-location">Frankfurt · Vultr</div>
+            <div class="server-meta"><div class="smr"><span class="smk">Endpoint</span><span class="smv" style="font-size:9.5px">95.179.xx.xx:51820</span></div><div class="smr"><span class="smk">Peers</span><span class="smv">0</span></div><div class="smr"><span class="smk">Latency</span><span class="smv amber">142ms</span></div></div>
+            <div class="server-badge">active filter</div>
+          </div>
+          <div class="server-card down">
+            <div class="server-top"><span class="server-flag">🇺🇸</span><div class="sdot offline"></div></div>
+            <div class="server-name" style="color:var(--muted2)">US-VUL-01</div><div class="server-location">New York · Vultr</div>
+            <div class="server-meta"><div class="smr"><span class="smk">Status</span><span class="smv red">Offline</span></div><div class="smr"><span class="smk">Peers</span><span class="smv">0</span></div><div class="smr"><span class="smk">Latency</span><span class="smv red">—</span></div></div>
+          </div>
+        </div>
+      </div>
+
+      <!-- DEVICES -->
+      <div>
+        <div class="section-head"><div><div class="section-title">Registered Devices</div><div class="section-sub">Each device has its own keypair. Click the server tag to switch servers.</div></div></div>
+        <div class="devices-grid" id="devicesGrid">
+
+          <!-- arch · SG -->
+          <div class="device-card online" data-server="sg">
+            <div class="dct">
+              <div class="device-icon-wrap"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="2" y="3" width="20" height="14" rx="2"/><line x1="8" y1="21" x2="16" y2="21"/><line x1="12" y1="17" x2="12" y2="21"/></svg></div>
+              <div class="device-meta"><div class="device-name">arch-workstation</div><div class="device-type">Desktop · Linux</div></div>
+              <div class="status-pill online"><div class="dot"></div>Online</div>
+            </div>
+            <div class="dcb">
+              <div class="info-row"><div class="info-key">Tunnel IP</div><div class="info-val green">10.8.0.2</div></div>
+              <div class="info-row"><div class="info-key">Last Handshake</div><div class="info-val">22s ago</div></div>
+              <div class="info-row"><div class="info-key">↓ Received</div><div class="info-val">2.41 GB</div></div>
+              <div class="info-row"><div class="info-key">↑ Sent</div><div class="info-val">0.46 GB</div></div>
+              <div class="device-server-tag" onclick="openModal('changeServerModal')">
+                <span class="dst-flag">🇸🇬</span>
+                <div class="dst-info"><div class="dst-name">SG-VUL-01</div><div class="dst-loc">Singapore · 45.77.xx.xx:51820</div></div>
+                <div class="dst-ping ok"><div class="pdot"></div>8ms</div>
+                <button class="change-btn">Change →</button>
+              </div>
+            </div>
+            <div class="dcf">
+              <button class="mini-btn mini-btn-ghost"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/></svg>.conf</button>
+              <button class="mini-btn mini-btn-ghost"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="3" width="7" height="7"/><rect x="14" y="3" width="7" height="7"/><rect x="3" y="14" width="7" height="7"/><rect x="14" y="14" width="3" height="3"/></svg>QR</button>
+              <button class="mini-btn mini-btn-ghost"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="23 4 23 10 17 10"/><path d="M20.49 15a9 9 0 1 1-2.12-9.36L23 10"/></svg>Rotate Keys</button>
+              <button class="mini-btn mini-btn-danger" onclick="openRevoke('arch-workstation')"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="10"/><line x1="4.93" y1="4.93" x2="19.07" y2="19.07"/></svg>Remove Access</button>
+            </div>
+          </div>
+
+          <!-- pixel · JP -->
+          <div class="device-card offline" data-server="jp">
+            <div class="dct">
+              <div class="device-icon-wrap"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="5" y="2" width="14" height="20" rx="2"/><line x1="12" y1="18" x2="12" y2="18"/></svg></div>
+              <div class="device-meta"><div class="device-name">pixel-9-pro</div><div class="device-type">Mobile · Android</div></div>
+              <div class="status-pill offline"><div class="dot"></div>Offline</div>
+            </div>
+            <div class="dcb">
+              <div class="info-row"><div class="info-key">Tunnel IP</div><div class="info-val muted">10.9.0.2</div></div>
+              <div class="info-row"><div class="info-key">Last Handshake</div><div class="info-val muted">3h 14m ago</div></div>
+              <div class="info-row"><div class="info-key">↓ Received</div><div class="info-val muted">310 MB</div></div>
+              <div class="info-row"><div class="info-key">↑ Sent</div><div class="info-val muted">88 MB</div></div>
+              <div class="device-server-tag" onclick="openModal('changeServerModal')">
+                <span class="dst-flag">🇯🇵</span>
+                <div class="dst-info"><div class="dst-name">JP-VUL-01</div><div class="dst-loc">Tokyo · 139.180.xx.xx:51820</div></div>
+                <div class="dst-ping ok"><div class="pdot"></div>18ms</div>
+                <button class="change-btn">Change →</button>
+              </div>
+            </div>
+            <div class="dcf">
+              <button class="mini-btn mini-btn-ghost"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/></svg>.conf</button>
+              <button class="mini-btn mini-btn-ghost"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="3" width="7" height="7"/><rect x="14" y="3" width="7" height="7"/><rect x="3" y="14" width="7" height="7"/><rect x="14" y="14" width="3" height="3"/></svg>QR</button>
+              <button class="mini-btn mini-btn-ghost"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="23 4 23 10 17 10"/><path d="M20.49 15a9 9 0 1 1-2.12-9.36L23 10"/></svg>Rotate Keys</button>
+              <button class="mini-btn mini-btn-danger" onclick="openRevoke('pixel-9-pro')"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="10"/><line x1="4.93" y1="4.93" x2="19.07" y2="19.07"/></svg>Remove Access</button>
+            </div>
+          </div>
+
+          <!-- vps · SG -->
+          <div class="device-card online" data-server="sg">
+            <div class="dct">
+              <div class="device-icon-wrap"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="2" y="2" width="20" height="8" rx="2"/><rect x="2" y="14" width="20" height="8" rx="2"/><line x1="6" y1="6" x2="6" y2="6"/><line x1="6" y1="18" x2="6" y2="18"/></svg></div>
+              <div class="device-meta"><div class="device-name">vps-dev-sg</div><div class="device-type">Server · Vultr SG</div></div>
+              <div class="status-pill online"><div class="dot"></div>Online</div>
+            </div>
+            <div class="dcb">
+              <div class="info-row"><div class="info-key">Tunnel IP</div><div class="info-val green">10.8.0.8</div></div>
+              <div class="info-row"><div class="info-key">Last Handshake</div><div class="info-val">1m ago</div></div>
+              <div class="info-row"><div class="info-key">↓ Received</div><div class="info-val">120 MB</div></div>
+              <div class="info-row"><div class="info-key">↑ Sent</div><div class="info-val">34 MB</div></div>
+              <div class="device-server-tag" onclick="openModal('changeServerModal')">
+                <span class="dst-flag">🇸🇬</span>
+                <div class="dst-info"><div class="dst-name">SG-VUL-01</div><div class="dst-loc">Singapore · 45.77.xx.xx:51820</div></div>
+                <div class="dst-ping ok"><div class="pdot"></div>8ms</div>
+                <button class="change-btn">Change →</button>
+              </div>
+            </div>
+            <div class="dcf">
+              <button class="mini-btn mini-btn-ghost"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/></svg>.conf</button>
+              <button class="mini-btn mini-btn-ghost"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="3" width="7" height="7"/><rect x="14" y="3" width="7" height="7"/><rect x="3" y="14" width="7" height="7"/><rect x="14" y="14" width="3" height="3"/></svg>QR</button>
+              <button class="mini-btn mini-btn-ghost"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="23 4 23 10 17 10"/><path d="M20.49 15a9 9 0 1 1-2.12-9.36L23 10"/></svg>Rotate Keys</button>
+              <button class="mini-btn mini-btn-danger" onclick="openRevoke('vps-dev-sg')"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="10"/><line x1="4.93" y1="4.93" x2="19.07" y2="19.07"/></svg>Remove Access</button>
+            </div>
+          </div>
+
+          <!-- ADD -->
+          <div class="add-card" onclick="openModal('addModal')">
+            <div class="add-card-icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><line x1="12" y1="5" x2="12" y2="19"/><line x1="5" y1="12" x2="19" y2="12"/></svg></div>
+            <div class="add-card-label">Add new device</div>
+            <div class="add-card-sub">Pick a server and a WireGuard config<br>+ keypair will be generated instantly.</div>
+          </div>
+        </div>
+      </div>
+
+      <!-- BOTTOM -->
+      <div class="bottom-grid">
+        <div class="card">
+          <div class="card-label">Recent Sessions</div>
+          <table class="session-table">
+            <thead><tr><th>Device</th><th>Server</th><th>Duration</th><th>Data</th></tr></thead>
+            <tbody>
+              <tr><td><span class="device-tag"><span style="width:5px;height:5px;border-radius:50%;background:var(--green);display:inline-block;margin-right:2px"></span>arch-workstation</span></td><td><span class="flag-server">🇸🇬 <span class="session-time">SG-VUL-01</span></span></td><td><span class="session-dur">4h 12m</span></td><td>2.87 GB</td></tr>
+              <tr><td><span class="device-tag"><span style="width:5px;height:5px;border-radius:50%;background:var(--muted);display:inline-block;margin-right:2px"></span>pixel-9-pro</span></td><td><span class="flag-server">🇯🇵 <span class="session-time">JP-VUL-01</span></span></td><td><span class="session-dur">2h 08m</span></td><td>398 MB</td></tr>
+              <tr><td><span class="device-tag"><span style="width:5px;height:5px;border-radius:50%;background:var(--green);display:inline-block;margin-right:2px"></span>vps-dev-sg</span></td><td><span class="flag-server">🇸🇬 <span class="session-time">SG-VUL-01</span></span></td><td><span class="session-dur">0h 34m</span></td><td>154 MB</td></tr>
+              <tr><td><span class="device-tag"><span style="width:5px;height:5px;border-radius:50%;background:var(--muted);display:inline-block;margin-right:2px"></span>arch-workstation</span></td><td><span class="flag-server">🇩🇪 <span class="session-time">DE-VUL-01</span></span></td><td><span class="session-dur">6h 55m</span></td><td>4.12 GB</td></tr>
+            </tbody>
+          </table>
+        </div>
+        <div class="card">
+          <div class="card-label" style="margin-bottom:16px">Data Pipeline · Your traffic, transparently</div>
+          <div class="pipeline-row">
+            <div class="pl-stage"><div class="pl-box active"><span class="pl-icon">⚙️</span><div class="pl-name">Agent</div><div class="pl-tech">wg show</div><div class="pl-metric"><div class="pl-dot"></div>live</div></div></div>
+            <div class="pl-stage"><div class="pl-box active"><span class="pl-icon">⚡</span><div class="pl-name">gRPC</div><div class="pl-tech">:50051</div><div class="pl-metric"><div class="pl-dot"></div>4ms</div></div></div>
+            <div class="pl-stage"><div class="pl-box active"><span class="pl-icon">🔌</span><div class="pl-name">API</div><div class="pl-tech">Gin :8080</div><div class="pl-metric"><div class="pl-dot"></div>ok</div></div></div>
+            <div class="pl-stage"><div class="pl-box active"><span class="pl-icon">🔄</span><div class="pl-name">dbt</div><div class="pl-tech">transform</div><div class="pl-metric" style="color:var(--amber)"><div class="pl-dot" style="background:var(--amber)"></div>120ms</div></div></div>
+            <div class="pl-stage"><div class="pl-box active"><span class="pl-icon">🏠</span><div class="pl-name">ClickHouse</div><div class="pl-tech">analytics</div><div class="pl-metric"><div class="pl-dot"></div>ok</div></div></div>
+          </div>
+          <div style="margin-top:14px;padding:10px 12px;background:var(--surface2);border:1px solid var(--border);border-radius:9px;font-family:var(--font-mono);font-size:10.5px;color:var(--muted);line-height:1.7"><span style="color:var(--green)">32 events/s</span> ingested · dbt lag <span style="color:var(--amber)">120ms</span> · ClickHouse writes <span style="color:var(--green)">healthy</span></div>
+        </div>
+      </div>
+
+    </main>
+  </div>
+</div>
+
+<script>
+  function openModal(id){document.getElementById(id).classList.add('open')}
+  function closeModal(id){document.getElementById(id).classList.remove('open')}
+  function openRevoke(name){document.getElementById('revokeDeviceName').textContent=name;openModal('revokeModal')}
+  function filterByServer(el,key){
+    document.querySelectorAll('.server-card').forEach(c=>c.classList.remove('selected'));
+    if(!el.classList.contains('down'))el.classList.add('selected');
+    document.querySelectorAll('#devicesGrid .device-card').forEach(card=>{
+      const show=key==='all'||card.dataset.server===key;
+      card.style.display=show?'':'none';
+      if(show)card.style.animation='fadeUp 200ms ease both';
+    });
+  }
+  function pickServer(el,pid){
+    document.querySelectorAll('#'+pid+' .server-option').forEach(o=>o.classList.remove('selected'));
+    el.classList.add('selected');
+  }
+  document.querySelectorAll('.modal-overlay').forEach(el=>{el.addEventListener('click',e=>{if(e.target===el)el.classList.remove('open')})});
+  document.querySelectorAll('.type-option').forEach(opt=>{opt.addEventListener('click',()=>{opt.closest('.device-type-grid').querySelectorAll('.type-option').forEach(o=>o.classList.remove('selected'));opt.classList.add('selected')})});
+</script>
+</body>
+</html>

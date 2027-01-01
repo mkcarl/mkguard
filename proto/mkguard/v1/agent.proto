@@ -1,0 +1,80 @@
+syntax = "proto3";
+
+package mkguard.v1;
+
+option go_package = "mkguard/gen/go/mkguard/v1;mkguardv1";
+
+import "google/protobuf/timestamp.proto";
+
+service AgentService {
+  rpc ReportRawWgStat(stream RawWgStatEvent) returns (ReportRawWgStatResponse);
+  rpc ReportRawDnsQuery(RawDnsQueryRequest) returns (ReportRawDnsQueryResponse);
+  rpc CommandStream(stream CommandAck) returns (stream PeerCommand);
+}
+
+message RawWgStatEvent {
+  string peer_public_key                     = 1;
+  int64  rx_bytes                            = 2;
+  int64  tx_bytes                            = 3;
+  google.protobuf.Timestamp latest_handshake = 4;
+  google.protobuf.Timestamp collected_at     = 5;
+}
+
+message ReportRawWgStatResponse {
+  int32 accepted_count = 1;
+}
+
+message DNSQuery {
+  google.protobuf.Timestamp timestamp = 1;
+  string client_ip = 2;
+  string query_name = 3;
+  string query_type = 4;
+  string response_code = 5;
+  double duration_ms = 6;
+}
+
+message RawDnsQueryRequest {
+  repeated DNSQuery queries = 1;
+}
+
+message ReportRawDnsQueryResponse {
+  int32 accepted = 1;
+}
+
+message PeerCommand {
+  string command_id = 1;
+  oneof payload {
+    AddPeerCommand    add_peer    = 2;
+    RemovePeerCommand remove_peer = 3;
+    ReconcileCommand  reconcile   = 5;
+  }
+  string trace_id = 4;
+}
+
+message AddPeerCommand {
+  string public_key     = 1;
+  string vpn_ip         = 2;
+  string preshared_key  = 3;
+}
+
+message RemovePeerCommand {
+  string public_key = 1;
+}
+
+message ReconcilePeerEntry {
+  string public_key    = 1;
+  string preshared_key = 2;
+  string vpn_ip        = 3;
+}
+
+message ReconcileCommand {
+  repeated ReconcilePeerEntry peers = 1;
+}
+
+message CommandAck {
+  string command_id           = 1;
+  int64  endpoint_id          = 2;
+  bool   ok                   = 3;
+  string error                = 4;
+  repeated string current_peers = 5; // public keys of peers currently on the WG interface; only set in the registration message
+}

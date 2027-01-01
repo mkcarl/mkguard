@@ -1,0 +1,7 @@
+.:53 {
+    bind 10.0.0.1
+    forward . 1.1.1.1 8.8.8.8
+    log
+    errors
+    cache 30
+}

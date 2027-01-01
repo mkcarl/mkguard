@@ -1,0 +1,10 @@
+services:
+  coredns:
+    image: coredns/coredns:1.11.3
+    network_mode: host
+    volumes:
+      - /opt/mkguard/coredns/Corefile:/Corefile:ro
+    command: -conf /Corefile
+    # CoreDNS binds to 10.0.0.1:53 (WireGuard interface IP only) — no conflict with systemd-resolved.
+    # Users set DNS = 10.0.0.1 in their WireGuard peer config.
+    restart: unless-stopped

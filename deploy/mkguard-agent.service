@@ -1,0 +1,22 @@
+[Unit]
+Description=mkguard agent
+After=network.target
+
+[Service]
+Type=simple
+ExecStart=/opt/mkguard/agent/agent
+EnvironmentFile=/opt/mkguard/agent/.env
+Restart=on-failure
+RestartSec=5s
+StandardOutput=append:/opt/mkguard/agent/logs/agent.log
+StandardError=append:/opt/mkguard/agent/logs/agent.log
+
+# CAP_NET_ADMIN: wgctrl interface management
+# CAP_DAC_OVERRIDE: write to root-owned /etc/wireguard/*.conf
+User=mkguard
+Group=mkguard
+AmbientCapabilities=CAP_NET_ADMIN CAP_DAC_OVERRIDE
+CapabilityBoundingSet=CAP_NET_ADMIN CAP_DAC_OVERRIDE
+
+[Install]
+WantedBy=multi-user.target

@@ -1,0 +1,11 @@
+{
+  "name": "mkguard",
+  "private": true,
+  "scripts": {
+    "dev:portal": "pnpm --filter @mkguard/portal dev",
+    "dev:admin": "pnpm --filter @mkguard/admin dev",
+    "build:portal": "pnpm --filter @mkguard/portal build",
+    "build:admin": "pnpm --filter @mkguard/admin build",
+    "build": "pnpm build:portal && pnpm build:admin"
+  }
+}

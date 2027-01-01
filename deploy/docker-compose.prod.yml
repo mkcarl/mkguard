@@ -1,0 +1,35 @@
+# Deployed to /opt/mkguard/ on the homeserver via `make deploy SERVER_TARGET=user@host`.
+# First-time setup: `make setup SERVER_TARGET=user@host` (pushes gRPC mTLS certs, then starts stack).
+#
+# Prerequisites on the server (created by `make deploy-init`):
+#   /opt/mkguard/.env                  — DATABASE_URL, SUPABASE_URL, etc.
+#   /opt/mkguard/certs/                — server.crt, server.key, ca.crt (gRPC mTLS)
+#   /opt/mkguard/logs/{api,nginx}/     — created by deploy-init
+#
+# TLS is terminated by Cloudflare Tunnel — nginx serves plain HTTP on port 80 internally.
+
+services:
+  nginx:
+    image: mkguard-frontend
+    network_mode: host
+    volumes:
+      - /opt/mkguard/logs/nginx:/var/log/nginx
+    depends_on:
+      - api
+    restart: unless-stopped
+
+  api:
+    image: mkguard-api
+    network_mode: host
+    env_file: .env
+    volumes:
+      - /opt/mkguard/certs:/app/certs:ro
+      - /opt/mkguard/logs/api:/app/logs
+    environment:
+      APP_ENV: production
+      LOG_FILE: /app/logs/api.log
+      GRPC_CERT_FILE: /app/certs/server.crt
+      GRPC_KEY_FILE:  /app/certs/server.key
+      GRPC_CA_FILE:   /app/certs/ca.crt
+      CORS_ORIGINS: https://admin-mkguard.example.com,https://mkguard.example.com
+    restart: unless-stopped
